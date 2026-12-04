@@ -1,0 +1,13 @@
+.git
+.streamlit/secrets.toml
+.env
+.env.*
+__pycache__
+*.pem
+*.sqlite3
+android
+.github
+*.jks
+*.keystore
+.devcontainer
+ios-app
