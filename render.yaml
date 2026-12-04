@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: technician-task-board
+    runtime: docker
+    plan: starter
+    healthCheckPath: /board/_stcore/health
+    disk:
+      name: board-alert-devices
+      mountPath: /var/data/board
+      sizeGB: 1
+    envVars:
+      - key: PUSH_CONTACT
+        sync: false
+      # iPhone app alerts (Apple Push). Leave empty until you set up the iPhone app.
+      - key: APNS_KEY
+        sync: false
+      - key: APNS_KEY_ID
+        sync: false
+      - key: APNS_TEAM_ID
+        sync: false
+      - key: APNS_TOPIC
+        sync: false
