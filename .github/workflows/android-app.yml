@@ -1,0 +1,85 @@
+name: Build Android app
+
+# Run from GitHub: Actions tab -> "Build Android app" -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Version code (whole number; increase by 1 for every Play upload)"
+        required: true
+        default: "1"
+      version_name:
+        description: "Version name shown to users"
+        required: true
+        default: "1.0.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APP_HOST: ${{ vars.APP_HOST }}
+      APP_ID: ${{ vars.APP_ID || 'com.techniciantaskboard.app' }}
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check settings
+        run: |
+          if [ -z "$APP_HOST" ]; then
+            echo "::error::Add a repository variable APP_HOST (e.g. your-service.onrender.com). See android/README.md."
+            exit 1
+          fi
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$SIGNING_STORE_PASSWORD" ]; then
+            echo "::error::Add the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD. See android/README.md."
+            exit 1
+          fi
+          echo "Building for https://$APP_HOST/ as $APP_ID"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Restore signing key
+        run: |
+          printf "%s" "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-key.jks"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/upload-key.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed APK and AAB
+        working-directory: android
+        env:
+          SIGNING_KEY_ALIAS: upload
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease \
+            -PappHost="$APP_HOST" -PappId="$APP_ID" \
+            -PappVersionCode="$VERSION_CODE" -PappVersionName="$VERSION_NAME"
+
+      - name: Collect files
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/TaskBoard-$VERSION_NAME.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/TaskBoard-$VERSION_NAME.aab"
+          {
+            echo "### Technician Task Board $VERSION_NAME (code $VERSION_CODE)"
+            echo "Site: https://$APP_HOST/  ·  Package: $APP_ID"
+            echo
+            echo "Upload-key SHA-256 (must be in /.well-known/assetlinks.json):"
+            echo '```'
+            keytool -list -v -keystore "$SIGNING_KEYSTORE_PATH" -storepass:env SIGNING_STORE_PASSWORD -alias upload | grep "SHA256:" | sed 's/.*SHA256: //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$SIGNING_KEYSTORE_PATH"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TaskBoard-android-${{ inputs.version_name }}
+          path: dist/
