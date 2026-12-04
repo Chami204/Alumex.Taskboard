@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><script>
+const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:"streamlit:"+type,...data},location.origin);
+let token="";
+window.addEventListener("message",e=>{
+  if(e.origin!==location.origin)return;
+  if(e.source===parent && e.data.type==="streamlit:render"){
+    const a=e.data.args;token=a.token;
+    top.postMessage({type:"board-alert-identity",...a},location.origin);
+    send("setFrameHeight",{height:0});
+  }
+  if(e.source===top && e.data.type==="board-alert-device" && token && e.data.token===token){
+    send("setComponentValue",{value:{token,subscription:e.data.subscription},dataType:"json"});
+  }
+});
+window.addEventListener("pagehide",()=>top.postMessage({type:"board-alert-identity",token:""},location.origin));
+send("componentReady",{apiVersion:1});
+</script>

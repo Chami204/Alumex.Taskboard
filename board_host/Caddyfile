@@ -1,0 +1,10 @@
+:{$PORT:10000} {
+  @board path /board /board/*
+  handle @board {
+    reverse_proxy 127.0.0.1:8501
+  }
+  handle {
+    root * /app/board_host/public
+    file_server
+  }
+}
