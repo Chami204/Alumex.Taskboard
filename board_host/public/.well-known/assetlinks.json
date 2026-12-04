@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.techniciantaskboard.app",
+      "sha256_cert_fingerprints": [
+        "95:2E:75:1B:7E:71:19:F0:5C:EA:7C:F0:99:8C:68:16:DB:DA:2D:8B:0C:5E:08:F8:88:38:84:35:A3:B7:C8:5C"
+      ]
+    }
+  }
+]
